@@ -31,16 +31,23 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only: src/app.js registers the handlers before connect()
+src/app.js                        every SDK handler -> the hub (also used by the tests)
+src/hub.js                        servers by slot, reading timer, rates, states, scene events, views
+src/devices.js                    one device per server, its features by shape (4 languages)
+src/status/client.js              paths tried, kind recognized or chosen, errors by kind
+src/status/parse.js               mod_status `?auto` and stub_status pages -> plain objects
+src/status/http.js                node:http/https GET (self-signed certificates on request)
+src/scenes.js                     scene action `get_server_status`
+src/widgets.js                    dashboard widget `web_servers`
+src/texts.js                      connection, error, report texts (4 languages), ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+src/store.js                      /data/apache-nginx-state.json (what the triggers compare with)
+src/problems.js                   repeated failures logged once, then once when they heal
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (en and fr mandatory)
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+                                  and helpers/fakeServers.js (real pages in test/fixtures/status)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -78,8 +85,9 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** exists in English, French, German and Spanish: action
+  messages, widget texts, feature names, manifest texts, and
+  `docs/{en,fr,de,es}.md`, kept in sync (`test/i18n.test.js`).
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -222,6 +230,36 @@ code de ce dépôt. Compléter ce fichier quand un nouveau piège est découvert
 - Les filtres de scène ne font qu'égalité et appartenance : un seuil reste le travail d'un capteur.
 - **Les clés de widgets, de déclencheurs et d'actions sont figées une fois publiées.**
 - `gladys_version` `>=5.1.0` dès qu'il y a widgets, déclencheurs ou actions de scène.
+
+## Apache et nginx (propre à ce dépôt)
+
+- **Pages lues** : Apache `mod_status` en version machine (`/server-status?auto` : la page HTML n'est jamais lue)
+  et nginx `stub_status` (nginx libre ; l'API de nginx Plus n'est pas lue). Apache 2.4 met le **nom d'hôte seul en
+  première ligne** de `?auto` (ligne sans deux-points, ignorée). `ReqPerSec` et `BytesPerSec` sont des **moyennes
+  depuis le démarrage** : les débits se calculent entre deux lectures sur `Total Accesses` et `Total kBytes`
+  (absents si `ExtendedStatus Off` : fonctionnalités omises). `ConnsTotal` n'existe qu'en MPM event et worker
+  (prefork : les workers occupés servent de connexions). `Load1/5/15` depuis Apache 2.4.35.
+- **Ses propres lectures faussent les chiffres** : nginx compte la requête de statut dans `requests` et sa connexion
+  dans `Active connections` ; Apache compte nos requêtes (404 compris) dans `Total Accesses` et le worker qui répond
+  dans `BusyWorkers`. Le client compte ses requêtes (`client.sent`) et le hub les retire des débits ; la connexion
+  de la lecture est retirée sur nginx (et sur Apache prefork). `BusyWorkers` reste brut.
+- **Deux lectures rapprochées** (« Tester la connexion » juste après le minuteur) : fenêtre de moins de 5 s, les
+  derniers débits sont gardés, sans recalcul (sinon 0 ou null).
+- **Chemins** : hôte seul → `/server-status?auto` puis `/nginx_status`, `/stub_status`, `/basic_status` ; un
+  chemin saisi reçoit `?auto` (nginx ignore la requête d'une `location` stub_status). Un 404 ou une autre page passe
+  au chemin suivant ; 401, 403, réseau arrêtent la recherche. Le chemin trouvé est gardé jusqu'à un 404 ou une autre
+  page. Un nginx avec `location /` « attrape-tout » répond 200 (page d'accueil) sur `/server-status` : d'où
+  `not_status` et la suite des chemins, pas une erreur.
+- **Identité** : l'emplacement (1 à 3) de la configuration. Une nouvelle adresse dans un emplacement oublie l'état
+  gardé dans `/data` ; un changement http/https sur le même hôte, non. La **forme** de l'appareil (type, compteurs,
+  charge) est gardée dans `/data` : l'appareil reste proposé dans Découverte pendant une panne.
+- **Déclencheurs** : injoignable après 2 lectures en échec, de nouveau joignable avec la durée, pic de requêtes par
+  paliers fixes (`SPIKE_STEPS`, liés au manifeste par `test/manifest.test.js`), un événement par palier franchi,
+  réarmé à 80 % du palier ; le premier débit jamais calculé pose les paliers sans annonce.
+- **Messages d'action** : tout échec lève `ActionFailure` (objet `{ en, fr, de, es }`, rouge dans Gladys) :
+  « Tester la connexion » dès qu'un serveur échoue, « Actualiser » du widget idem, action de scène sur un appareil
+  étranger. Un serveur qui ne répond pas **n'est pas** un échec de l'action de scène « État d'un serveur web »
+  (`reachable` false, la raison dans la phrase) : la scène s'en sert.
 
 ## Store
 

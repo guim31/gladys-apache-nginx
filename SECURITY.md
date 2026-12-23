@@ -30,6 +30,17 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles: the addresses of up to three web servers, and
+for each an optional basic auth user and password, stored by Gladys in the
+configuration of the integration and sent only to that server, in the
+`Authorization` header (use HTTPS if the network is not trusted). An address
+holding credentials (`http://user:password@host`) is refused, so they never
+reach the logs. Redirects are not followed. The option "Accept self-signed
+certificates" turns off the verification of the certificate of every
+configured `https://` server. `/data` holds only the last state of each server
+(reachable or not, since when, the request spike steps announced, the shape of
+its device): no secret.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the web servers the integration reads.

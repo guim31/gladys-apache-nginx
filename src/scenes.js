@@ -1,41 +1,49 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene action handler (manifest `scene_actions`, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+// "Is this server online?" is already a scene condition on the device
+// feature. The action is about what a condition cannot do: put the figures
+// in a message ("Blog: nginx, online, 12.5 req/s, 3 connection(s)"), for a
+// server added to Gladys or not. It reads the server again when the last
+// read is older than 15 seconds. The integration is read-only: nothing to
+// command.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// A server that does not answer is an answer (`reachable` false, the reason
+// in the sentence): the scene goes on with it. Only a device that is not one
+// of the servers of the integration is a failure, shown in red.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
-
-const logger = createLogger({ name: 'scenes' });
+import { MODELS } from './devices.js';
+import { ACTION_TEXT, ActionFailure } from './texts.js';
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async get_server_status(hub, { fields = {} }) {
+    const record = hub.find(fields.device);
+    if (!record) {
+      throw new ActionFailure(ACTION_TEXT.unknownServer);
+    }
+    await hub.refreshIfStale(record);
+    const language = hub.config.language;
+    const sentence = `${hub.report(record)[language]}.`;
+    if (!hub.isOnline(record) || record.error) {
+      return {
+        reachable: false,
+        server_type: record.status ? MODELS[record.status.kind] : '',
+        active_connections: 0,
+        requests_per_second: 0,
+        busy_workers: 0,
+        sentence,
+      };
+    }
+    const { metrics } = record;
+    return {
+      reachable: true,
+      server_type: MODELS[record.status.kind],
+      active_connections: metrics.connections,
+      requests_per_second:
+        metrics.requestsPerSecond === null ? 0 : Math.round(metrics.requestsPerSecond * 10) / 10,
+      busy_workers: metrics.busyWorkers ?? 0,
+      sentence,
+    };
   },
 };
