@@ -1,177 +1,989 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Apache & nginx",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your Apache and nginx web servers in Gladys: online or not, requests, connections, alerts.",
+    "fr": "Vos serveurs web Apache et nginx dans Gladys : en ligne ou non, requêtes, connexions, alertes.",
+    "de": "Deine Apache- und nginx-Webserver in Gladys: online oder nicht, Anfragen, Verbindungen, Alarme.",
+    "es": "Sus servidores web Apache y nginx en Gladys: en línea o no, peticiones, conexiones, alertas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-apache-nginx:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-apache-nginx/main/cover.png",
+  "categories": ["network"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your web servers",
+        "fr": "Vos serveurs web",
+        "de": "Deine Webserver",
+        "es": "Sus servidores web"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Read-only. Enable the status page: mod_status for Apache (/server-status), stub_status for nginx. Then add the servers to follow from the Discover tab. Up to three servers.",
+        "fr": "Lecture seule. Activez la page de statut : mod_status pour Apache (/server-status), stub_status pour nginx. Ajoutez ensuite les serveurs à suivre depuis l'onglet Découverte. Trois serveurs au plus.",
+        "de": "Nur Lesen. Aktiviere die Statusseite: mod_status für Apache (/server-status), stub_status für nginx. Lege dann die Server im Tab „Entdecken“ an. Bis zu drei Server.",
+        "es": "Solo lectura. Active la página de estado: mod_status para Apache (/server-status), stub_status para nginx. Después añada los servidores desde la pestaña Descubrir. Hasta tres servidores."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-apache-nginx/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Einrichtungsanleitung",
+            "es": "Guía de instalación"
+          }
+        },
+        {
+          "url": "https://httpd.apache.org/docs/2.4/mod/mod_status.html",
+          "label": {
+            "en": "Apache mod_status",
+            "fr": "mod_status d'Apache",
+            "de": "Apache mod_status",
+            "es": "mod_status de Apache"
+          }
+        },
+        {
+          "url": "https://nginx.org/en/docs/http/ngx_http_stub_status_module.html",
+          "label": {
+            "en": "nginx stub_status",
+            "fr": "stub_status de nginx",
+            "de": "nginx stub_status",
+            "es": "stub_status de nginx"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "server_1_url",
+      "type": "string",
+      "label": {
+        "en": "Address",
+        "fr": "Adresse",
+        "de": "Adresse",
+        "es": "Dirección"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The host alone (the usual paths are tried) or the URL of the status page, with https:// and :port if needed.",
+        "fr": "L'hôte seul (les chemins habituels sont essayés) ou l'URL de la page de statut, avec https:// et :port au besoin.",
+        "de": "Nur der Host (die üblichen Pfade werden probiert) oder die URL der Statusseite, bei Bedarf mit https:// und :Port.",
+        "es": "El host solo (se prueban las rutas habituales) o la URL de la página de estado, con https:// y :puerto si hace falta."
+      },
+      "placeholder": {
+        "en": "e.g. http://192.168.1.2/server-status",
+        "fr": "ex. http://192.168.1.2/server-status",
+        "de": "z. B. http://192.168.1.2/server-status",
+        "es": "p. ej. http://192.168.1.2/server-status"
+      },
+      "required": false
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "server_1_type",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Server",
+        "fr": "Serveur",
+        "de": "Server",
+        "es": "Servidor"
+      },
+      "description": {
+        "en": "Recognized from the page by default.",
+        "fr": "Reconnu d'après la page par défaut.",
+        "de": "Standardmäßig an der Seite erkannt.",
+        "es": "Se reconoce por la página de forma predeterminada."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "auto",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "auto",
+          "label": {
+            "en": "Recognize",
+            "fr": "Reconnaître",
+            "de": "Erkennen",
+            "es": "Reconocer"
+          }
+        },
+        {
+          "value": "apache",
+          "label": {
+            "en": "Apache httpd",
+            "fr": "Apache httpd",
+            "de": "Apache httpd",
+            "es": "Apache httpd"
+          }
+        },
+        {
+          "value": "nginx",
+          "label": {
+            "en": "nginx",
+            "fr": "nginx",
+            "de": "nginx",
+            "es": "nginx"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "server_1_username",
+      "type": "string",
+      "label": {
+        "en": "User",
+        "fr": "Utilisateur",
+        "de": "Benutzer",
+        "es": "Usuario"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Only when the status page asks for a basic auth. Leave empty otherwise.",
+        "fr": "Seulement si la page de statut demande une authentification basique. Sinon, laissez vide.",
+        "de": "Nur wenn die Statusseite eine Basic-Authentifizierung verlangt. Sonst leer lassen.",
+        "es": "Solo si la página de estado pide una autenticación básica. Si no, déjelo vacío."
+      },
+      "required": false
+    },
+    {
+      "key": "server_1_password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "required": false
+    },
+    {
+      "key": "server_1_name",
+      "type": "string",
+      "label": {
+        "en": "Name",
+        "fr": "Nom",
+        "de": "Name",
+        "es": "Nombre"
+      },
+      "description": {
+        "en": "Name of the device, in the widget and the messages. Empty: the kind and the host.",
+        "fr": "Nom de l'appareil, dans le widget et les messages. Vide : le type et l'hôte.",
+        "de": "Name des Geräts, im Widget und in den Nachrichten. Leer: Typ und Host.",
+        "es": "Nombre del dispositivo, en el widget y los mensajes. Vacío: el tipo y el host."
+      },
+      "required": false
+    },
+    {
+      "key": "server_2",
+      "type": "section",
+      "label": {
+        "en": "Second server",
+        "fr": "Deuxième serveur",
+        "de": "Zweiter Server",
+        "es": "Segundo servidor"
+      },
+      "description": {
+        "en": "Same fields, for another Apache or nginx server.",
+        "fr": "Mêmes champs, pour un autre serveur Apache ou nginx.",
+        "de": "Dieselben Felder, für einen weiteren Apache- oder nginx-Server.",
+        "es": "Los mismos campos, para otro servidor Apache o nginx."
+      }
+    },
+    {
+      "key": "server_2_url",
+      "type": "string",
+      "label": {
+        "en": "Address",
+        "fr": "Adresse",
+        "de": "Adresse",
+        "es": "Dirección"
+      },
+      "description": {
+        "en": "The host alone (the usual paths are tried) or the URL of the status page, with https:// and :port if needed.",
+        "fr": "L'hôte seul (les chemins habituels sont essayés) ou l'URL de la page de statut, avec https:// et :port au besoin.",
+        "de": "Nur der Host (die üblichen Pfade werden probiert) oder die URL der Statusseite, bei Bedarf mit https:// und :Port.",
+        "es": "El host solo (se prueban las rutas habituales) o la URL de la página de estado, con https:// y :puerto si hace falta."
+      },
+      "placeholder": {
+        "en": "e.g. http://192.168.1.2/server-status",
+        "fr": "ex. http://192.168.1.2/server-status",
+        "de": "z. B. http://192.168.1.2/server-status",
+        "es": "p. ej. http://192.168.1.2/server-status"
+      },
+      "required": false
+    },
+    {
+      "key": "server_2_type",
+      "type": "select",
+      "label": {
+        "en": "Server",
+        "fr": "Serveur",
+        "de": "Server",
+        "es": "Servidor"
+      },
+      "description": {
+        "en": "Recognized from the page by default.",
+        "fr": "Reconnu d'après la page par défaut.",
+        "de": "Standardmäßig an der Seite erkannt.",
+        "es": "Se reconoce por la página de forma predeterminada."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "en": "Recognize",
+            "fr": "Reconnaître",
+            "de": "Erkennen",
+            "es": "Reconocer"
+          }
+        },
+        {
+          "value": "apache",
+          "label": {
+            "en": "Apache httpd",
+            "fr": "Apache httpd",
+            "de": "Apache httpd",
+            "es": "Apache httpd"
+          }
+        },
+        {
+          "value": "nginx",
+          "label": {
+            "en": "nginx",
+            "fr": "nginx",
+            "de": "nginx",
+            "es": "nginx"
+          }
+        }
+      ]
+    },
+    {
+      "key": "server_2_username",
+      "type": "string",
+      "label": {
+        "en": "User",
+        "fr": "Utilisateur",
+        "de": "Benutzer",
+        "es": "Usuario"
+      },
+      "description": {
+        "en": "Only when the status page asks for a basic auth. Leave empty otherwise.",
+        "fr": "Seulement si la page de statut demande une authentification basique. Sinon, laissez vide.",
+        "de": "Nur wenn die Statusseite eine Basic-Authentifizierung verlangt. Sonst leer lassen.",
+        "es": "Solo si la página de estado pide una autenticación básica. Si no, déjelo vacío."
+      },
+      "required": false
+    },
+    {
+      "key": "server_2_password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "required": false
+    },
+    {
+      "key": "server_2_name",
+      "type": "string",
+      "label": {
+        "en": "Name",
+        "fr": "Nom",
+        "de": "Name",
+        "es": "Nombre"
+      },
+      "description": {
+        "en": "Name of the device, in the widget and the messages. Empty: the kind and the host.",
+        "fr": "Nom de l'appareil, dans le widget et les messages. Vide : le type et l'hôte.",
+        "de": "Name des Geräts, im Widget und in den Nachrichten. Leer: Typ und Host.",
+        "es": "Nombre del dispositivo, en el widget y los mensajes. Vacío: el tipo y el host."
+      },
+      "required": false
+    },
+    {
+      "key": "server_3",
+      "type": "section",
+      "label": {
+        "en": "Third server",
+        "fr": "Troisième serveur",
+        "de": "Dritter Server",
+        "es": "Tercer servidor"
+      },
+      "description": {
+        "en": "Same fields, for another Apache or nginx server.",
+        "fr": "Mêmes champs, pour un autre serveur Apache ou nginx.",
+        "de": "Dieselben Felder, für einen weiteren Apache- oder nginx-Server.",
+        "es": "Los mismos campos, para otro servidor Apache o nginx."
+      }
+    },
+    {
+      "key": "server_3_url",
+      "type": "string",
+      "label": {
+        "en": "Address",
+        "fr": "Adresse",
+        "de": "Adresse",
+        "es": "Dirección"
+      },
+      "description": {
+        "en": "The host alone (the usual paths are tried) or the URL of the status page, with https:// and :port if needed.",
+        "fr": "L'hôte seul (les chemins habituels sont essayés) ou l'URL de la page de statut, avec https:// et :port au besoin.",
+        "de": "Nur der Host (die üblichen Pfade werden probiert) oder die URL der Statusseite, bei Bedarf mit https:// und :Port.",
+        "es": "El host solo (se prueban las rutas habituales) o la URL de la página de estado, con https:// y :puerto si hace falta."
+      },
+      "placeholder": {
+        "en": "e.g. http://192.168.1.2/server-status",
+        "fr": "ex. http://192.168.1.2/server-status",
+        "de": "z. B. http://192.168.1.2/server-status",
+        "es": "p. ej. http://192.168.1.2/server-status"
+      },
+      "required": false
+    },
+    {
+      "key": "server_3_type",
+      "type": "select",
+      "label": {
+        "en": "Server",
+        "fr": "Serveur",
+        "de": "Server",
+        "es": "Servidor"
+      },
+      "description": {
+        "en": "Recognized from the page by default.",
+        "fr": "Reconnu d'après la page par défaut.",
+        "de": "Standardmäßig an der Seite erkannt.",
+        "es": "Se reconoce por la página de forma predeterminada."
+      },
+      "required": false,
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "en": "Recognize",
+            "fr": "Reconnaître",
+            "de": "Erkennen",
+            "es": "Reconocer"
+          }
+        },
+        {
+          "value": "apache",
+          "label": {
+            "en": "Apache httpd",
+            "fr": "Apache httpd",
+            "de": "Apache httpd",
+            "es": "Apache httpd"
+          }
+        },
+        {
+          "value": "nginx",
+          "label": {
+            "en": "nginx",
+            "fr": "nginx",
+            "de": "nginx",
+            "es": "nginx"
+          }
+        }
+      ]
+    },
+    {
+      "key": "server_3_username",
+      "type": "string",
+      "label": {
+        "en": "User",
+        "fr": "Utilisateur",
+        "de": "Benutzer",
+        "es": "Usuario"
+      },
+      "description": {
+        "en": "Only when the status page asks for a basic auth. Leave empty otherwise.",
+        "fr": "Seulement si la page de statut demande une authentification basique. Sinon, laissez vide.",
+        "de": "Nur wenn die Statusseite eine Basic-Authentifizierung verlangt. Sonst leer lassen.",
+        "es": "Solo si la página de estado pide una autenticación básica. Si no, déjelo vacío."
+      },
+      "required": false
+    },
+    {
+      "key": "server_3_password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "required": false
+    },
+    {
+      "key": "server_3_name",
+      "type": "string",
+      "label": {
+        "en": "Name",
+        "fr": "Nom",
+        "de": "Name",
+        "es": "Nombre"
+      },
+      "description": {
+        "en": "Name of the device, in the widget and the messages. Empty: the kind and the host.",
+        "fr": "Nom de l'appareil, dans le widget et les messages. Vide : le type et l'hôte.",
+        "de": "Name des Geräts, im Widget und in den Nachrichten. Leer: Typ und Host.",
+        "es": "Nombre del dispositivo, en el widget y los mensajes. Vacío: el tipo y el host."
+      },
+      "required": false
+    },
+    {
+      "key": "options",
+      "type": "section",
+      "label": {
+        "en": "Options",
+        "fr": "Options",
+        "de": "Optionen",
+        "es": "Opciones"
+      }
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often every server is read: one light request each time.",
+        "fr": "À quelle fréquence chaque serveur est lu : une requête légère à chaque fois.",
+        "de": "Wie oft jeder Server gelesen wird: jedes Mal eine leichte Anfrage.",
+        "es": "Con qué frecuencia se lee cada servidor: una petición ligera cada vez."
+      },
+      "required": false,
+      "default": "30",
+      "options": [
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "allow_self_signed",
+      "type": "boolean",
+      "label": {
+        "en": "Accept self-signed certificates",
+        "fr": "Accepter les certificats auto-signés",
+        "de": "Selbstsignierte Zertifikate akzeptieren",
+        "es": "Aceptar certificados autofirmados"
+      },
+      "description": {
+        "en": "Only for an https:// address whose certificate your browser does not trust either.",
+        "fr": "Seulement pour une adresse https:// dont le certificat n'est pas reconnu par votre navigateur non plus.",
+        "de": "Nur für eine https://-Adresse, deren Zertifikat auch dein Browser nicht anerkennt.",
+        "es": "Solo para una dirección https:// cuyo certificado tampoco reconoce su navegador."
+      },
+      "required": false,
+      "default": false
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
+      "description": {
+        "en": "Language of the feature names (set when a device is added) and of the scene results.",
+        "fr": "Langue des noms des fonctionnalités (fixés à l'ajout d'un appareil) et des résultats de scène.",
+        "de": "Sprache der Funktionsnamen (beim Anlegen eines Geräts festgelegt) und der Szenen-Ergebnisse.",
+        "es": "Idioma de los nombres de las funciones (fijados al añadir un dispositivo) y de los resultados de escena."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 45
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "server_unreachable",
+      "label": {
+        "en": "A web server is unreachable",
+        "fr": "Un serveur web est injoignable",
+        "de": "Ein Webserver ist nicht erreichbar",
+        "es": "Un servidor web no es accesible"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Its status page no longer answers, two reads in a row: the server is stopped, or the machine.",
+        "fr": "Sa page de statut ne répond plus, deux lectures de suite : le serveur est arrêté, ou la machine.",
+        "de": "Seine Statusseite antwortet nicht mehr, zwei Abfragen in Folge: Der Server ist aus, oder der Rechner.",
+        "es": "Su página de estado ya no responde, dos lecturas seguidas: el servidor está detenido, o la máquina."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "key": "server",
+          "type": "multi_select",
+          "label": {
+            "en": "Servers (empty: any)",
+            "fr": "Serveurs (vide : tous)",
+            "de": "Server (leer: alle)",
+            "es": "Servidores (vacío: todos)"
+          },
+          "source": "devices"
+        }
+      ],
+      "variables": [
+        {
+          "key": "server_name",
+          "type": "string",
+          "label": {
+            "en": "Server name",
+            "fr": "Nom du serveur",
+            "de": "Name des Servers",
+            "es": "Nombre del servidor"
+          }
         },
         {
-          "key": "target",
+          "key": "error",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "server_reachable_again",
+      "label": {
+        "en": "A web server answers again",
+        "fr": "Un serveur web répond de nouveau",
+        "de": "Ein Webserver antwortet wieder",
+        "es": "Un servidor web responde de nuevo"
+      },
+      "description": {
+        "en": "A server announced unreachable answers again, with the length of the outage.",
+        "fr": "Un serveur annoncé injoignable répond de nouveau, avec la durée de la panne.",
+        "de": "Ein als nicht erreichbar gemeldeter Server antwortet wieder, mit der Dauer des Ausfalls.",
+        "es": "Un servidor anunciado como no accesible responde de nuevo, con la duración de la caída."
+      },
+      "fields": [
+        {
+          "key": "server",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Servers (empty: any)",
+            "fr": "Serveurs (vide : tous)",
+            "de": "Server (leer: alle)",
+            "es": "Servidores (vacío: todos)"
+          },
+          "source": "devices"
+        }
+      ],
+      "variables": [
+        {
+          "key": "server_name",
+          "type": "string",
+          "label": {
+            "en": "Server name",
+            "fr": "Nom du serveur",
+            "de": "Name des Servers",
+            "es": "Nombre del servidor"
+          }
+        },
+        {
+          "key": "downtime_minutes",
+          "type": "number",
+          "label": {
+            "en": "Outage length (minutes)",
+            "fr": "Durée de la panne (minutes)",
+            "de": "Dauer des Ausfalls (Minuten)",
+            "es": "Duración de la caída (minutos)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "request_spike",
+      "label": {
+        "en": "Request spike",
+        "fr": "Pic de requêtes",
+        "de": "Anfragespitze",
+        "es": "Pico de peticiones"
+      },
+      "description": {
+        "en": "The requests per second of a server reach the chosen step. Announced again once the rate went 20 % below.",
+        "fr": "Les requêtes par seconde d'un serveur atteignent le palier choisi. Annoncé de nouveau une fois redescendu de 20 %.",
+        "de": "Die Anfragen pro Sekunde eines Servers erreichen die gewählte Stufe. Erneut gemeldet, wenn sie 20 % darunter waren.",
+        "es": "Las peticiones por segundo de un servidor alcanzan el nivel elegido. Se avisa de nuevo cuando han bajado un 20 %."
+      },
+      "fields": [
+        {
+          "key": "server",
+          "type": "multi_select",
+          "label": {
+            "en": "Servers (empty: any)",
+            "fr": "Serveurs (vide : tous)",
+            "de": "Server (leer: alle)",
+            "es": "Servidores (vacío: todos)"
+          },
+          "source": "devices"
+        },
+        {
+          "key": "threshold",
+          "type": "select",
+          "label": {
+            "en": "Requests per second",
+            "fr": "Requêtes par seconde",
+            "de": "Anfragen pro Sekunde",
+            "es": "Peticiones por segundo"
+          },
+          "required": true,
+          "default": "100",
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "10",
+              "label": {
+                "en": "10 req/s",
+                "fr": "10 req/s",
+                "de": "10 Anfr./s",
+                "es": "10 pet./s"
+              }
+            },
+            {
+              "value": "50",
+              "label": {
+                "en": "50 req/s",
+                "fr": "50 req/s",
+                "de": "50 Anfr./s",
+                "es": "50 pet./s"
+              }
+            },
+            {
+              "value": "100",
+              "label": {
+                "en": "100 req/s",
+                "fr": "100 req/s",
+                "de": "100 Anfr./s",
+                "es": "100 pet./s"
+              }
+            },
+            {
+              "value": "500",
+              "label": {
+                "en": "500 req/s",
+                "fr": "500 req/s",
+                "de": "500 Anfr./s",
+                "es": "500 pet./s"
+              }
+            },
+            {
+              "value": "1000",
+              "label": {
+                "en": "1000 req/s",
+                "fr": "1000 req/s",
+                "de": "1000 Anfr./s",
+                "es": "1000 pet./s"
+              }
+            },
+            {
+              "value": "5000",
+              "label": {
+                "en": "5000 req/s",
+                "fr": "5000 req/s",
+                "de": "5000 Anfr./s",
+                "es": "5000 pet./s"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "server_name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Server name",
+            "fr": "Nom du serveur",
+            "de": "Name des Servers",
+            "es": "Nombre del servidor"
+          }
+        },
+        {
+          "key": "requests_per_second",
+          "type": "number",
+          "label": {
+            "en": "Requests per second",
+            "fr": "Requêtes par seconde",
+            "de": "Anfragen pro Sekunde",
+            "es": "Peticiones por segundo"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Step reached",
+            "fr": "Palier atteint",
+            "de": "Erreichte Stufe",
+            "es": "Nivel alcanzado"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "get_server_status",
+      "label": {
+        "en": "State of a web server",
+        "fr": "État d'un serveur web",
+        "de": "Zustand eines Webservers",
+        "es": "Estado de un servidor web"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Reads a server for the next actions: online or not, connections, requests per second, busy workers, and a ready-made sentence.",
+        "fr": "Lit un serveur pour les actions suivantes : en ligne ou non, connexions, requêtes par seconde, workers occupés, et une phrase toute prête.",
+        "de": "Liest einen Server für die nächsten Aktionen: online oder nicht, Verbindungen, Anfragen pro Sekunde, belegte Worker und einen fertigen Satz.",
+        "es": "Lee un servidor para las siguientes acciones: en línea o no, conexiones, peticiones por segundo, workers ocupados y una frase lista."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
           "key": "device",
           "type": "select",
+          "label": {
+            "en": "Server",
+            "fr": "Serveur",
+            "de": "Server",
+            "es": "Servidor"
+          },
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "reachable",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Online",
+            "fr": "En ligne",
+            "de": "Online",
+            "es": "En línea"
+          }
+        },
+        {
+          "key": "server_type",
+          "type": "string",
+          "label": {
+            "en": "Server type",
+            "fr": "Type de serveur",
+            "de": "Servertyp",
+            "es": "Tipo de servidor"
+          }
+        },
+        {
+          "key": "active_connections",
+          "type": "number",
+          "label": {
+            "en": "Active connections",
+            "fr": "Connexions actives",
+            "de": "Aktive Verbindungen",
+            "es": "Conexiones activas"
+          }
+        },
+        {
+          "key": "requests_per_second",
+          "type": "number",
+          "label": {
+            "en": "Requests per second",
+            "fr": "Requêtes par seconde",
+            "de": "Anfragen pro Sekunde",
+            "es": "Peticiones por segundo"
+          }
+        },
+        {
+          "key": "busy_workers",
+          "type": "number",
+          "label": {
+            "en": "Busy workers (Apache)",
+            "fr": "Workers occupés (Apache)",
+            "de": "Belegte Worker (Apache)",
+            "es": "Workers ocupados (Apache)"
+          }
+        },
+        {
+          "key": "sentence",
+          "type": "string",
+          "label": {
+            "en": "Sentence",
+            "fr": "Phrase",
+            "de": "Satz",
+            "es": "Frase"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "web_servers",
+      "label": {
+        "en": "Web servers",
+        "fr": "Serveurs web",
+        "de": "Webserver",
+        "es": "Servidores web"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Apache and nginx servers: online or not, requests per second and connections.",
+        "fr": "Serveurs Apache et nginx : en ligne ou non, requêtes par seconde et connexions.",
+        "de": "Apache- und nginx-Server: online oder nicht, Anfragen pro Sekunde und Verbindungen.",
+        "es": "Servidores Apache y nginx: en línea o no, peticiones por segundo y conexiones."
+      },
+      "icon": "server",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "servers",
+          "type": "multi_select",
+          "label": {
+            "en": "Servers (empty: all)",
+            "fr": "Serveurs (vide : tous)",
+            "de": "Server (leer: alle)",
+            "es": "Servidores (vacío: todos)"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Empty: every server. Only the devices added to Gladys can be chosen.",
+            "fr": "Vide : tous les serveurs. Seuls les appareils ajoutés à Gladys peuvent être choisis.",
+            "de": "Leer: alle Server. Nur die in Gladys angelegten Geräte sind wählbar.",
+            "es": "Vacío: todos los servidores. Solo se pueden elegir los dispositivos añadidos a Gladys."
+          },
+          "required": false
+        },
+        {
+          "key": "show_totals",
+          "type": "boolean",
+          "label": {
+            "en": "Show the totals",
+            "fr": "Afficher les totaux",
+            "de": "Summen anzeigen",
+            "es": "Mostrar los totales"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_refresh",
+          "type": "boolean",
+          "label": {
+            "en": "Show the Refresh button",
+            "fr": "Afficher le bouton Actualiser",
+            "de": "Schaltfläche Aktualisieren anzeigen",
+            "es": "Mostrar el botón Actualizar"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
