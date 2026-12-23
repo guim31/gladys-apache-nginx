@@ -13,7 +13,6 @@
 // of the servers of the integration is a failure, shown in red.
 // -----------------------------------------------------------------------------
 
-import { MODELS } from './devices.js';
 import { ACTION_TEXT, ActionFailure } from './texts.js';
 
 export const SCENE_ACTIONS = {
@@ -28,7 +27,7 @@ export const SCENE_ACTIONS = {
     if (!hub.isOnline(record) || record.error) {
       return {
         reachable: false,
-        server_type: record.status ? MODELS[record.status.kind] : '',
+        server_type: hub.modelOf(record),
         active_connections: 0,
         requests_per_second: 0,
         busy_workers: 0,
@@ -38,7 +37,7 @@ export const SCENE_ACTIONS = {
     const { metrics } = record;
     return {
       reachable: true,
-      server_type: MODELS[record.status.kind],
+      server_type: hub.modelOf(record),
       active_connections: metrics.connections,
       requests_per_second:
         metrics.requestsPerSecond === null ? 0 : Math.round(metrics.requestsPerSecond * 10) / 10,

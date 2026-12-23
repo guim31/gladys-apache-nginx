@@ -448,7 +448,8 @@ export class WebHub {
         saved.spikes.push(step);
         changed = true;
         if (saved.spikesKnown) {
-          logger.info(`${name}: ${Math.round(rps)} requests per second (step ${step})`);
+          // A figure crossing a step is no lifecycle event: debug only.
+          logger.debug(`${name}: ${Math.round(rps)} requests per second (step ${step})`);
           events.push([
             TRIGGERS.REQUEST_SPIKE,
             {
@@ -527,6 +528,12 @@ export class WebHub {
       return String(created.name).slice(0, 60);
     }
     return serverName(record.server, this.savedOf(record).shape);
+  }
+
+  /** The model of a server: from its last page, else from /data, '' when never read. */
+  modelOf(record) {
+    const kind = record.status?.kind ?? this.savedOf(record).shape?.kind;
+    return kind ? MODELS[kind] : '';
   }
 
   /** Whether the server counts as online (after a few failed reads in a row). */
