@@ -126,7 +126,7 @@ export class StatusClient {
     }
     /** The URL that answered last, tried first and alone. */
     this.resolved = null;
-    /** Requests sent so far: the server counts them in its own figures. */
+    /** Requests answered so far: the server counts them in its own figures. */
     this.sent = 0;
   }
 
@@ -145,7 +145,6 @@ export class StatusClient {
   /** One GET, the status page parsed. Throws a StatusError. */
   async fetch(url) {
     let response;
-    this.sent += 1;
     try {
       response = await this.request(url, {
         headers: this.headers,
@@ -155,6 +154,8 @@ export class StatusClient {
     } catch (err) {
       throw StatusClient.networkError(err);
     }
+    // Only a request the server answered is in its figures.
+    this.sent += 1;
     const { status, body } = response;
     if (status === 401) {
       throw new StatusError(ERROR_KINDS.AUTH, 'Credentials refused or missing (HTTP 401)');

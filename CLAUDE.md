@@ -256,9 +256,15 @@ code de ce dépôt. Compléter ce fichier quand un nouveau piège est découvert
 - **Déclencheurs** : injoignable après 2 lectures en échec, de nouveau joignable avec la durée, pic de requêtes par
   paliers fixes (`SPIKE_STEPS`, liés au manifeste par `test/manifest.test.js`), un événement par palier franchi,
   réarmé à 80 % du palier ; le premier débit jamais calculé pose les paliers sans annonce.
+- **Requêtes par seconde en `counter-sensor/integer`** avec une décimale : la table du cœur n'a aucun couple
+  décimal pour un compteur ou un débit de requêtes (`level-sensor/decimal` n'existe pas côté serveur) ; l'état est
+  stocké en flottant. Arrondir à l'entier mettrait à 0 un petit serveur (0,2 req/s).
+- **Horloge reculée** (NTP) : fenêtre négative → compteurs repris de zéro, pas de débit sur cette lecture.
+  « Répond de nouveau » ne suit qu'une panne **annoncée** (`announced` dans `/data`) : un serveur déjà arrêté aux
+  premières lectures ne déclenche rien à son retour.
 - **Messages d'action** : tout échec lève `ActionFailure` (objet `{ en, fr, de, es }`, rouge dans Gladys) :
   « Tester la connexion » dès qu'un serveur échoue, « Actualiser » du widget idem, action de scène sur un appareil
-  étranger. Un serveur qui ne répond pas **n'est pas** un échec de l'action de scène « État d'un serveur web »
+  étranger ; une erreur inattendue (bogue, pas une réponse du serveur) passe par `userRead` (« voir les logs »). Un serveur qui ne répond pas **n'est pas** un échec de l'action de scène « État d'un serveur web »
   (`reachable` false, la raison dans la phrase) : la scène s'en sert.
 
 ## Store

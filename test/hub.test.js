@@ -352,3 +352,55 @@ test('the internal timer reads the servers, without any poll from Gladys (Gladys
   assert.ok(world.web.log.length >= reads + 4);
   assert.equal(stateOf(world, 2, KEYS.ONLINE), 0);
 });
+
+test('"answers again" only follows an announced outage (a server down at the first reads)', async (t) => {
+  const web = new FakeWeb({ [NGINX_HOST]: new FakeServer('nginx') });
+  web.get(NGINX_HOST).failure = 'down';
+  const world = await createWorld({ web, config: { server_1_url: NGINX_HOST } });
+  t.after(() => world.app.stop());
+  await world.cycle();
+  await world.cycle();
+  web.get(NGINX_HOST).failure = null;
+  await world.cycle();
+  assert.equal(events(world, TRIGGERS.UNREACHABLE).length, 0);
+  assert.equal(events(world, TRIGGERS.REACHABLE_AGAIN).length, 0);
+  // From now on, an outage is announced, then its end.
+  web.get(NGINX_HOST).failure = 'down';
+  await world.cycle();
+  await world.cycle();
+  web.get(NGINX_HOST).failure = null;
+  await world.cycle();
+  assert.equal(events(world, TRIGGERS.UNREACHABLE).length, 1);
+  assert.equal(events(world, TRIGGERS.REACHABLE_AGAIN).length, 1);
+});
+
+test('a clock set back starts the rate window again, without freezing the rates', async (t) => {
+  const world = await createWorld({ config: { server_1_url: NGINX_HOST } });
+  t.after(() => world.app.stop());
+  await createDevices(world);
+  const nginx = world.web.get(NGINX_HOST);
+  nginx.traffic(300);
+  await world.cycle();
+  assert.equal(stateOf(world, 1, KEYS.REQUESTS_PER_SECOND), 10);
+  world.clock.advance(-3600_000);
+  nginx.traffic(600);
+  await world.hub.pollAll();
+  nginx.traffic(600);
+  await world.cycle();
+  assert.equal(stateOf(world, 1, KEYS.REQUESTS_PER_SECOND), 20);
+});
+
+test('an unexpected error during a user action is a readable failure', async (t) => {
+  const world = await createWorld({ config: { server_1_url: NGINX_HOST } });
+  t.after(() => world.app.stop());
+  // A bug of the hub itself, not an answer of the server.
+  world.hub.applySuccess = () => {
+    throw new TypeError('boom');
+  };
+  world.clock.advance(60_000);
+  const ack = await world.fake.sceneAction('get_server_status', { device: idsOf(world, 1).device });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /^La lecture des serveurs a échoué/);
+  const refresh = await world.fake.widgetAction(WIDGET_KEY, 'refresh', {}, { settings: {} });
+  assert.match(refresh.error.en, /^Reading the servers failed/);
+});

@@ -37,6 +37,7 @@ import {
   formatNumber,
   labelled,
   pick,
+  userRead,
 } from './texts.js';
 
 const logger = createLogger({ name: 'apache-nginx-hub' });
@@ -89,6 +90,9 @@ function savedServer(entry) {
       ? value.spikes.filter((step) => SPIKE_STEPS.includes(step))
       : [],
     spikesKnown: value.spikesKnown === true,
+    // Whether "unreachable" was announced for the current outage: "answers
+    // again" only follows an announced outage.
+    announced: value.announced === true,
   };
 }
 
@@ -318,9 +322,13 @@ export class WebHub {
     const previous = record.counters;
     const seconds = previous ? (now - previous.at) / 1000 : 0;
     // Two reads a moment apart ("Test the connection" after a timer read):
-    // too short a window for a rate, the last rates stand.
+    // too short a window for a rate, the last rates stand. A clock set back
+    // (seconds < 0) starts the window again instead.
     const tooClose =
-      previous && previous.kind === status.kind && seconds < MIN_RATE_WINDOW_MS / 1000;
+      previous &&
+      previous.kind === status.kind &&
+      seconds >= 0 &&
+      seconds < MIN_RATE_WINDOW_MS / 1000;
     if (!tooClose) {
       record.counters = {
         kind: status.kind,
@@ -403,7 +411,7 @@ export class WebHub {
     record.readAt = now;
 
     if (saved.reachable !== true) {
-      if (saved.reachable === false) {
+      if (saved.reachable === false && saved.announced) {
         const minutes = Math.max(0, Math.round((now - (saved.since ?? now)) / 60_000));
         logger.info(`${name} is reachable again after ${minutes} min`);
         events.push([
@@ -412,6 +420,7 @@ export class WebHub {
         ]);
       }
       saved.reachable = true;
+      saved.announced = false;
       saved.since = now;
       dirty = true;
       widgetChanged = true;
@@ -485,6 +494,7 @@ export class WebHub {
     if (record.failures >= FAILURES_BEFORE_UNREACHABLE && saved.reachable !== false) {
       const wasReachable = saved.reachable === true;
       saved.reachable = false;
+      saved.announced = wasReachable;
       saved.since = this.now();
       this.store.save(this.saved);
       if (wasReachable) {
@@ -724,7 +734,7 @@ export class WebHub {
     if (this.records.size === 0) {
       throw new ActionFailure(CONNECTION_TEXT.noServer);
     }
-    await this.pollAll({ publish: true });
+    await userRead(() => this.pollAll({ publish: true }), logger);
     const records = [...this.records.values()];
     const lines = records.map((record) => this.report(record));
     const message = Object.fromEntries(

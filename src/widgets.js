@@ -15,9 +15,19 @@
 // one text when nothing is configured.
 // -----------------------------------------------------------------------------
 
-import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { WIDGET_COLORS, createLogger } from '@gladysassistant/integration-sdk';
 import { WIDGET_KEY } from './hub.js';
-import { ActionFailure, ERROR_TEXT, REPORT_TEXT, formatNumber, labelled, pick } from './texts.js';
+import {
+  ActionFailure,
+  ERROR_TEXT,
+  REPORT_TEXT,
+  formatNumber,
+  labelled,
+  pick,
+  userRead,
+} from './texts.js';
+
+const logger = createLogger({ name: 'apache-nginx-widget' });
 
 // Action key of the button: permanent once published.
 export const ACTIONS = Object.freeze({ REFRESH: 'refresh' });
@@ -143,7 +153,7 @@ async function action(hub, { actionKey }) {
   if (actionKey !== ACTIONS.REFRESH) {
     throw new Error(`Unknown action ${actionKey}`);
   }
-  await hub.pollAll();
+  await userRead(() => hub.pollAll(), logger);
   const failing = [...hub.records.values()].filter((record) => record.error);
   if (failing.length > 0) {
     // Shown in red: which server does not answer, and why.

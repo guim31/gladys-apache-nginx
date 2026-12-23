@@ -13,7 +13,10 @@
 // of the servers of the integration is a failure, shown in red.
 // -----------------------------------------------------------------------------
 
-import { ACTION_TEXT, ActionFailure } from './texts.js';
+import { createLogger } from '@gladysassistant/integration-sdk';
+import { ACTION_TEXT, ActionFailure, userRead } from './texts.js';
+
+const logger = createLogger({ name: 'apache-nginx-scenes' });
 
 export const SCENE_ACTIONS = {
   async get_server_status(hub, { fields = {} }) {
@@ -21,7 +24,7 @@ export const SCENE_ACTIONS = {
     if (!record) {
       throw new ActionFailure(ACTION_TEXT.unknownServer);
     }
-    await hub.refreshIfStale(record);
+    await userRead(() => hub.refreshIfStale(record), logger);
     const language = hub.config.language;
     const sentence = `${hub.report(record)[language]}.`;
     if (!hub.isOnline(record) || record.error) {

@@ -121,6 +121,12 @@ export const REPORT_TEXT = {
 };
 
 export const ACTION_TEXT = {
+  failed: {
+    en: 'Reading the servers failed, see the integration logs.',
+    fr: "La lecture des serveurs a échoué, consultez les logs de l'intégration.",
+    de: 'Das Lesen der Server ist fehlgeschlagen, sieh dir die Protokolle der Integration an.',
+    es: 'La lectura de los servidores ha fallado, consulte los registros de la integración.',
+  },
   unknownServer: {
     en: 'This device is not a web server of this integration.',
     fr: "Cet appareil n'est pas un serveur web de cette intégration.",
@@ -148,5 +154,21 @@ export class ActionFailure extends Error {
   constructor(text) {
     super(text.en);
     this.message = text;
+  }
+}
+
+/**
+ * Run a read for a user action: an unexpected error (a bug, not a server
+ * answer) becomes a readable failure in red instead of a raw message.
+ */
+export async function userRead(fn, log) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof ActionFailure) {
+      throw err;
+    }
+    log?.error('Reading the servers failed', err);
+    throw new ActionFailure(ACTION_TEXT.failed);
   }
 }
